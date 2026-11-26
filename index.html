@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PriorityQ</title>
+  <meta name="description" content="PriorityQ - a command line task manager i made in C++. try it right in your browser." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b0f14'/><text x='10' y='44' font-family='monospace' font-size='34' fill='%2322d3ee'>&gt;_</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07090c;
+      --panel: #0d1117;
+      --border: #1f2933;
+      --text: #e5e7eb;
+      --muted: #8b949e;
+      --cyan: #22d3ee;
+      --red: #f87171;
+      --yellow: #facc15;
+      --green: #4ade80;
+      --purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1a0b2e 0%, var(--bg) 55%);
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Poppins', 'Segoe UI', sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 48px 20px 64px;
+    }
+
+    header { text-align: center; margin-bottom: 40px; }
+
+    .logo {
+      font-family: 'Source Code Pro', monospace;
+      font-size: clamp(2.4rem, 7vw, 4rem);
+      font-weight: 700;
+      margin: 0;
+      color: var(--cyan);
+    }
+
+    .logo span { color: var(--purple); }
+
+    .tagline { color: var(--muted); font-size: 1.1rem; margin: 8px 0 24px; }
+
+    .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+    .btn-main { background: var(--purple); color: white; }
+    .btn-main:hover { background: #9333ea; }
+    .btn-outline { border: 1px solid var(--border); color: var(--text); background: var(--panel); }
+    .btn-outline:hover { border-color: var(--cyan); }
+
+    h2 {
+      font-size: 1.5rem;
+      margin: 56px 0 16px;
+    }
+
+    h2::before { content: '// '; color: var(--purple); font-family: 'Source Code Pro', monospace; }
+
+    /* the fake terminal */
+    .terminal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(168, 85, 247, 0.15);
+    }
+
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #161b22;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .bar .title { margin-left: 8px; font-family: 'Source Code Pro', monospace; }
+    .bar button {
+      margin-left: auto;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 2px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .bar button:hover { color: var(--text); border-color: var(--muted); }
+
+    .screen {
+      height: 460px;
+      overflow-y: auto;
+      padding: 14px 16px;
+      font-family: 'Source Code Pro', Consolas, monospace;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      white-space: pre;
+      cursor: text;
+    }
+
+    .screen .line { min-height: 1.45em; }
+    .c-cyan { color: var(--cyan); }
+    .c-red { color: var(--red); }
+    .c-yellow { color: var(--yellow); }
+    .c-green { color: var(--green); }
+    .b { font-weight: 700; }
+
+    .input-row { display: flex; }
+    .input-row input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font: inherit;
+      caret-color: var(--cyan);
+      padding: 0;
+    }
+
+    .hint { color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+    .gif {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    pre.code {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: 'Source Code Pro', monospace;
+      font-size: 0.9rem;
+      margin: 10px 0;
+    }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 0.85rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.15);
+      color: #d8b4fe;
+    }
+
+    footer {
+      margin-top: 64px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    footer a { color: var(--cyan); }
+
+    @media (max-width: 600px) {
+      .screen { font-size: 0.68rem; height: 400px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1 class="logo">Priority<span>Q</span></h1>
+      <p class="tagline">a command line task manager i made in C++</p>
+      <div class="buttons">
+        <a class="btn btn-main" href="#try">Try it</a>
+        <a class="btn btn-outline" href="https://github.com/millythedev/PriorityQ" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-outline" href="https://github.com/millythedev/PriorityQ/raw/master/PriorityQ.exe">Download .exe</a>
+      </div>
+    </header>
+
+    <h2 id="try">try it out</h2>
+    <div class="terminal">
+      <div class="bar">
+        <span class="dot" style="background:#f87171"></span>
+        <span class="dot" style="background:#facc15"></span>
+        <span class="dot" style="background:#4ade80"></span>
+        <span class="title">PriorityQ.exe</span>
+        <button id="reset" type="button">reset</button>
+      </div>
+      <div class="screen" id="screen"></div>
+    </div>
+    <p class="hint">this is a javascript version of the real program so you can try it without downloading anything. type a number and hit enter. option 9 saves your tasks in your browser.</p>
+
+    <h2>features</h2>
+    <div class="features">
+      <div class="card">
+        <h3>Color coded priorities</h3>
+        <p>HIGH shows red, MEDIUM yellow and LOW green so you can see what matters at a glance.</p>
+      </div>
+      <div class="card">
+        <h3>Table view + progress bar</h3>
+        <p>Tasks print in a formatted table with a bar showing how much you've finished.</p>
+      </div>
+      <div class="card">
+        <h3>Sort and filter</h3>
+        <p>Sort by priority or due date, filter by priority, or only show what's still pending.</p>
+      </div>
+      <div class="card">
+        <h3>Saves between sessions</h3>
+        <p>Tasks get written to a text file so they're still there next time you open it.</p>
+      </div>
+    </div>
+
+    <h2>the real thing</h2>
+    <img class="gif" src="PriorityQPresentation.gif" alt="PriorityQ running in the windows terminal" loading="lazy" />
+
+    <h2>build it yourself</h2>
+    <p>you need g++ installed, then from the project folder run:</p>
+    <pre class="code">g++ main.cpp Task.cpp TaskManager.cpp FileHandler.cpp -o PriorityQ
+.\PriorityQ.exe</pre>
+
+    <h2>made with</h2>
+    <div class="tags">
+      <span class="tag">C++</span>
+      <span class="tag">OOP (Task / TaskManager / FileHandler)</span>
+      <span class="tag">File I/O</span>
+      <span class="tag">ANSI terminal colors</span>
+    </div>
+
+    <footer>
+      made by <a href="https://millythedev.github.io/portfolioSite/">Emilio Cleveland</a>
+    </footer>
+  </div>
+
+  <script>
+    // same menu and logic as main.cpp / TaskManager.cpp, just in the browser
+    const SAVE_KEY = 'priorityq-tasks';
+    const PRIO_RANK = { LOW: 0, MEDIUM: 1, HIGH: 2 };
+
+    const screen = document.getElementById('screen');
+    let tasks = [];
+    let nextId = 1;
+    let step = null; // what the next input is for
+    let draft = {};
+    let input;
+
+    // ---------- printing ----------
+    // segments are [text, className] pairs so each piece can have its own color
+    function print(...segments) {
+      const line = document.createElement('div');
+      line.className = 'line';
+      for (const seg of segments) {
+        const [text, cls] = Array.isArray(seg) ? seg : [seg, ''];
+        const span = document.createElement('span');
+        span.textContent = text;
+        if (cls) span.className = cls;
+        line.appendChild(span);
+      }
+      screen.appendChild(line);
+    }
+
+    const pad = (s, n) => String(s).slice(0, n).padEnd(n, ' ');
+    const prioClass = p => (p === 'HIGH' ? 'c-red' : p === 'MEDIUM' ? 'c-yellow' : 'c-green');
+    const toPriority = s => (['HIGH', 'MEDIUM'].includes(s) ? s : 'LOW'); // defaults to LOW like Task.cpp
+
+    function border() {
+      print(['+----+----------------------+------------+--------+---------+', 'c-cyan']);
+    }
+
+    function tableHeader() {
+      border();
+      print(['| ', 'c-cyan'], ['ID', 'b'], [' | ', 'c-cyan'], [pad('Title', 20), 'b'], [' | ', 'c-cyan'],
+        [pad('Due Date', 10), 'b'], [' | ', 'c-cyan'], [pad('Prio', 6), 'b'], [' | ', 'c-cyan'],
+        [pad('Status', 7), 'b'], [' |', 'c-cyan']);
+      border();
+    }
+
+    function row(t) {
+      print(['| ', 'c-cyan'], String(t.id).padStart(2, ' '), [' | ', 'c-cyan'], pad(t.title, 20), [' | ', 'c-cyan'],
+        pad(t.dueDate, 10), [' | ', 'c-cyan'], [pad(t.priority, 6), prioClass(t.priority)], [' | ', 'c-cyan'],
+        t.completed ? ['DONE   ', 'c-green'] : ['PENDING', 'c-yellow'], [' |', 'c-cyan']);
+    }
+
+    function progressBar() {
+      const total = tasks.length;
+      if (total === 0) {
+        print('');
+        print([' No tasks to track.', 'c-cyan']);
+        return;
+      }
+      const done = tasks.filter(t => t.completed).length;
+      const percent = Math.floor((done * 100) / total);
+      const filled = Math.floor(percent / 5);
+      let bar = '';
+      for (let i = 0; i < 20; i++) bar += i < filled ? '=' : i === filled ? '>' : ' ';
+      print('');
+      print([' Progress: [', 'c-cyan'], [bar, 'c-green'], ['] ', 'c-cyan'],
+        [`${percent}% complete (${done}/${total} tasks done)`, 'c-cyan b']);
+      print('');
+    }
+
+    function menu() {
+      const lines = [
+        '  +==========================+',
+        null,
+        '  +==========================+',
+        '  |  1. Add Task             |',
+        '  |  2. List All Tasks       |',
+        '  |  3. Complete Task        |',
+        '  |  4. Delete Task          |',
+        '  |  5. Filter by Priority   |',
+        '  |  6. List Incomplete      |',
+        '  |  7. Sort by Priority     |',
+        '  |  8. Sort by Due Date     |',
+        '  |  9. Save Tasks           |',
+        '  |  0. Exit                 |',
+        '  +==========================+',
+      ];
+      print('');
+      for (const l of lines) {
+        if (l === null) print(['  |  ', 'c-cyan'], ['    PriorityQ CLI     ', 'b'], ['  |', 'c-cyan']);
+        else print([l, 'c-cyan']);
+      }
+      ask('  Choice: ', 'choice', '');
+    }
+
+    // ---------- input ----------
+    function ask(label, nextStep, cls = 'c-cyan') {
+      step = nextStep;
+      const rowEl = document.createElement('div');
+      rowEl.className = 'line input-row';
+      const lab = document.createElement('span');
+      lab.textContent = label;
+      if (cls) lab.className = cls;
+      input = document.createElement('input');
+      input.setAttribute('aria-label', label.trim());
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      rowEl.append(lab, input);
+      screen.appendChild(rowEl);
+      input.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        const value = input.value;
+        // freeze this line so it looks like normal terminal history
+        const frozen = document.createElement('span');
+        frozen.textContent = value;
+        input.replaceWith(frozen);
+        handle(value.trim());
+      });
+      input.focus({ preventScroll: true });
+      screen.scrollTop = screen.scrollHeight;
+    }
+
+    function handle(value) {
+      switch (step) {
+        case 'choice': return choose(value);
+        case 'title':
+          draft.title = value.replace(/,/g, ''); // commas would break the save file in the real one
+          return ask('  Due Date (YYYY-MM-DD): ', 'due');
+        case 'due':
+          draft.dueDate = value;
+          return ask('  Priority (LOW/MEDIUM/HIGH): ', 'prio');
+        case 'prio':
+          tasks.push({ id: nextId++, title: draft.title, dueDate: draft.dueDate, priority: toPriority(value), completed: false });
+          print(['  Task added successfully.', 'c-green']);
+          return menu();
+        case 'complete': {
+          const t = tasks.find(t => t.id === parseInt(value, 10));
+          if (t) {
+            t.completed = true;
+            print([`  Task ${t.id} marked as complete.`, 'c-green']);
+          } else print(['  Task not found.', 'c-red']);
+          return menu();
+        }
+        case 'delete': {
+          const i = tasks.findIndex(t => t.id === parseInt(value, 10));
+          if (i !== -1) {
+            print([`  Task ${tasks[i].id} deleted.`, 'c-yellow']);
+            tasks.splice(i, 1);
+          } else print(['  Task not found.', 'c-red']);
+          return menu();
+        }
+        case 'filter': {
+          const p = toPriority(value);
+          tableHeader();
+          const matches = tasks.filter(t => t.priority === p);
+          if (matches.length) matches.forEach(row);
+          else print(['  No tasks found for that priority.', 'c-red']);
+          border();
+          return menu();
+        }
+        case 'exited':
+          return;
+      }
+    }
+
+    function choose(value) {
+      const choice = value === '' ? NaN : Number(value);
+      print('');
+      switch (choice) {
+        case 1:
+          draft = {};
+          return ask('  Title: ', 'title');
+        case 2:
+          tableHeader();
+          if (tasks.length) tasks.forEach(row);
+          else print(['  No tasks found.', 'c-red']);
+          border();
+          progressBar();
+          break;
+        case 3:
+          return ask('  Task ID to complete: ', 'complete');
+        case 4:
+          return ask('  Task ID to delete: ', 'delete');
+        case 5:
+          return ask('  Priority (LOW/MEDIUM/HIGH): ', 'filter');
+        case 6: {
+          tableHeader();
+          const pending = tasks.filter(t => !t.completed);
+          if (pending.length) pending.forEach(row);
+          else print(['  All tasks are complete!', 'c-green']);
+          border();
+          break;
+        }
+        case 7:
+          tasks.sort((a, b) => PRIO_RANK[b.priority] - PRIO_RANK[a.priority]);
+          print(['  Tasks sorted by priority.', 'c-green']);
+          break;
+        case 8:
+          tasks.sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0));
+          print(['  Tasks sorted by due date.', 'c-green']);
+          break;
+        case 9:
+          save();
+          print('Tasks saved.');
+          break;
+        case 0:
+          save();
+          print('Tasks saved.');
+          print(['  Tasks saved. Goodbye.', 'c-green']);
+          print('');
+          print(['(hit reset up top to start it again)', 'c-cyan']);
+          step = 'exited';
+          screen.scrollTop = screen.scrollHeight;
+          return;
+        default:
+          print(['  Invalid choice. Try again.', 'c-red']);
+      }
+      menu();
+    }
+
+    // ---------- saving (localStorage instead of forgetask_data.txt) ----------
+    function save() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(tasks));
+      } catch {
+        // storage blocked, tasks just won't stick around
+      }
+    }
+
+    function load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (Array.isArray(saved)) return saved;
+      } catch {
+        // ignore and start fresh
+      }
+      return null;
+    }
+
+    function start() {
+      screen.innerHTML = '';
+      const saved = load();
+      if (saved) {
+        tasks = saved;
+      } else {
+        print('No saved tasks found. Starting fresh.');
+        // a couple example tasks so the table isn't empty the first time
+        tasks = [
+          { id: 1, title: 'CSCE 221 homework', dueDate: '2026-12-03', priority: 'HIGH', completed: false },
+          { id: 2, title: 'Update portfolio', dueDate: '2026-12-10', priority: 'MEDIUM', completed: true },
+          { id: 3, title: 'Clean room', dueDate: '2026-12-15', priority: 'LOW', completed: false },
+        ];
+      }
+      nextId = tasks.reduce((max, t) => Math.max(max, t.id + 1), 1);
+      menu();
+    }
+
+    document.getElementById('reset').addEventListener('click', () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ }
+      start();
+    });
+
+    // clicking anywhere in the terminal focuses the input like a real one
+    screen.addEventListener('click', () => {
+      if (input && input.isConnected && window.getSelection().isCollapsed) input.focus({ preventScroll: true });
+    });
+
+    start();
+  </script>
+</body>
+</html>
